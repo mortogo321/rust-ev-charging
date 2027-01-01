@@ -1,15 +1,105 @@
-name: CI placeholder
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
 
-permissions: {}
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
 
 jobs:
-  placeholder:
-    name: Placeholder, runs no checks
+  checks:
+    name: Format, lint and test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Fetch the OCPP schemas
+        run: scripts/fetch-ocpp-schemas.sh
+
+      # Offline, so that a query missing from .sqlx fails here and not in the image build.
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+        env:
+          SQLX_OFFLINE: true
+
+      # Also offline: the database has no schema to check against yet.
+      - name: Migrate the database
+        run: cargo run --locked -p csms -- migrate
+        env:
+          SQLX_OFFLINE: true
+
+      # Online, so that every query is checked against the schema the migrations create.
+      - name: Test
+        run: cargo test --workspace --all-features --locked
+
+  bare-metal:
+    name: Build without std
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Placeholder. This workflow does not build or test anything."
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imac-unknown-none-elf
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the station crates for a microcontroller
+        run: cargo build -p evse -p ocpp --no-default-features --target riscv32imac-unknown-none-elf --locked
+
+  image:
+    name: Build and scan the image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The default builder cannot use the cache of GitHub Actions.
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: csms:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: csms:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1

@@ -1,0 +1,65 @@
+# To try the server on one computer. Not a deployment: the credentials have public defaults,
+# nothing is encrypted, and for that reason every port is published on the loopback address only.
+
+# One image for the three commands. Only `migrate` builds it; the others must not try to pull it.
+x-image: &image rust-ev-charging/csms:local
+
+x-database-url: &database-url
+  # The password goes into a URL as it is, so keep to letters, digits, "-" and "_".
+  DATABASE_URL: postgres://csms:${POSTGRES_PASSWORD:-local-only-password}@postgres:5432/csms
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: csms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-password}
+      POSTGRES_DB: csms
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server of the first start listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "csms", "-d", "csms"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: *image
+    build: .
+    command: ["migrate"]
+    environment: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  operator:
+    image: *image
+    pull_policy: never
+    command: ["create-operator"]
+    environment:
+      <<: *database-url
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-admin@example.com}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-local-only-operator-password}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  csms:
+    image: *image
+    pull_policy: never
+    environment:
+      <<: *database-url
+      WEBHOOK_KEY: ${WEBHOOK_KEY:-000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f}
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9090:9090"
+    # Longer than the server gives itself to finish what stations have sent.
+    stop_grace_period: 35s
+    depends_on:
+      operator:
+        condition: service_completed_successfully
+
+volumes:
+  postgres:
