@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM commands WHERE id IN (\n                SELECT id FROM commands\n                WHERE id < (SELECT uuidv7(interval '-7 days')) AND requested_by IS NULL\n                    AND state NOT IN ('queued', 'sent')\n                ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED\n            )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "31aab967f1347b90d5627f6ceb51b9d5b02d92e7e6c55bb12f9d1e48246ad79c"
+}

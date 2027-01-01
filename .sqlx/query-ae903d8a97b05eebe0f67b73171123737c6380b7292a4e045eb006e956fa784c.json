@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evses SET limit_retry_at = NULL WHERE station_id = $1 AND evse_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ae903d8a97b05eebe0f67b73171123737c6380b7292a4e045eb006e956fa784c"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO pending_transactions AS p (station_id, reference, token_id)\n        VALUES ($1, $2, $3)\n        ON CONFLICT (station_id, reference) DO UPDATE\n        SET token_id = COALESCE(p.token_id, excluded.token_id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "97df0c9e15a8089e0ceafa33e4cb01e09cd6f9a9a233b78142ebf7e3029662ba"
+}

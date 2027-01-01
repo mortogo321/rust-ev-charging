@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH readings AS (\n            SELECT * FROM unnest($1::uuid[], $2::timestamptz[], $3::bigint[], $4::integer[],\n                $5::integer[], $6::smallint[])\n            AS r (session_id, sampled_at, energy_wh, power_w, current_ma, soc_percent)\n        ), stored AS (\n            INSERT INTO meter_values AS m\n                (session_id, sampled_at, energy_wh, power_w, current_ma, soc_percent)\n            SELECT session_id, sampled_at, max(energy_wh), max(power_w), max(current_ma),\n                max(soc_percent)\n            FROM readings GROUP BY session_id, sampled_at\n            ON CONFLICT (session_id, sampled_at) DO UPDATE SET\n                energy_wh = GREATEST(m.energy_wh, excluded.energy_wh),\n                power_w = GREATEST(m.power_w, excluded.power_w),\n                current_ma = GREATEST(m.current_ma, excluded.current_ma),\n                soc_percent = GREATEST(m.soc_percent, excluded.soc_percent)\n        ), news AS (\n            SELECT session_id, max(sampled_at) AS at, max(energy_wh) AS energy_wh,\n                (array_agg(energy_wh ORDER BY sampled_at)\n                    FILTER (WHERE energy_wh IS NOT NULL))[1] AS first_wh,\n                (array_agg(power_w ORDER BY sampled_at DESC)\n                    FILTER (WHERE power_w IS NOT NULL))[1] AS power_w,\n                (array_agg(soc_percent ORDER BY sampled_at DESC)\n                    FILTER (WHERE soc_percent IS NOT NULL))[1] AS soc_percent\n            FROM readings GROUP BY session_id\n        )\n        UPDATE sessions s SET\n            meter_start_wh = COALESCE(s.meter_start_wh, news.first_wh),\n            meter_wh = GREATEST(s.meter_wh, news.energy_wh),\n            power_w = CASE WHEN s.ended_at IS NULL THEN COALESCE(news.power_w, s.power_w) END,\n            soc_percent = COALESCE(news.soc_percent, s.soc_percent),\n            metered_at = GREATEST(s.metered_at, news.at)\n        FROM news WHERE s.id = news.session_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "TimestamptzArray",
+        "Int8Array",
+        "Int4Array",
+        "Int4Array",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1141cb204fcbea9b610101db7396eabf1617aebb3f6b98db1563ecd2e8213e27"
+}

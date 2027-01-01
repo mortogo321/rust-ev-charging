@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE sessions SET token_id = $2 WHERE id = $1 AND token_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9d7621aa12a81bdd5d72d0ca2b6caf7f0dd3d1c4ddcf501219175e87a7c02bdc"
+}

@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO connectors AS c\n            (station_id, evse_id, connector_id, status, error, changed_at)\n        VALUES ($1, $2, $3, $4, $5, $6)\n        ON CONFLICT (station_id, evse_id, connector_id) DO UPDATE\n        SET status = excluded.status, error = excluded.error,\n            changed_at = CASE WHEN c.status = excluded.status\n                THEN c.changed_at ELSE excluded.changed_at END\n        RETURNING old.status AS \"before?: ConnectorStatus\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "before?: ConnectorStatus",
+        "type_info": {
+          "Custom": {
+            "name": "connector_status",
+            "kind": {
+              "Enum": [
+                "available",
+                "preparing",
+                "charging",
+                "suspended_ev",
+                "suspended_evse",
+                "finishing",
+                "occupied",
+                "reserved",
+                "unavailable",
+                "faulted"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "connectors",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        {
+          "Custom": {
+            "name": "connector_status",
+            "kind": {
+              "Enum": [
+                "available",
+                "preparing",
+                "charging",
+                "suspended_ev",
+                "suspended_evse",
+                "finishing",
+                "occupied",
+                "reserved",
+                "unavailable",
+                "faulted"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dfa04370605acad397c2f19881fb6bf4f1d473670016173d2ad8d975bc6673cd"
+}

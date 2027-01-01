@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evses SET limit_command_id = $3, granted_ma = $4\n            WHERE station_id = $1 AND evse_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc0245e799e65aa55e64be63009522fa4a6c8819f0b48b489a94fac944d737e8"
+}

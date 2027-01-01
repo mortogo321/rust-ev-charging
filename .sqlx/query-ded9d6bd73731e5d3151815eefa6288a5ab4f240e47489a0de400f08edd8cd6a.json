@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.id FROM webhooks w WHERE w.enabled AND EXISTS (\n            SELECT FROM webhook_deliveries d\n            WHERE d.webhook_id = w.id AND d.next_attempt_at <= now()\n        )",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "webhooks",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ded9d6bd73731e5d3151815eefa6288a5ab4f240e47489a0de400f08edd8cd6a"
+}

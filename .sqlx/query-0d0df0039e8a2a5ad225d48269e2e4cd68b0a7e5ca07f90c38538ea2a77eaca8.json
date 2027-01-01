@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT FROM evses e JOIN stations s ON s.id = e.station_id\n        WHERE s.site_id = $1\n        ORDER BY e.station_id, e.evse_id\n        FOR UPDATE OF e",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0d0df0039e8a2a5ad225d48269e2e4cd68b0a7e5ca07f90c38538ea2a77eaca8"
+}

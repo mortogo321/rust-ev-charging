@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE operators SET\n            failed_logins = failed_logins + 1,\n            locked_until = CASE\n                WHEN failed_logins + 1 >= $2 THEN now() + make_interval(secs => $3)\n            END\n        WHERE email = $1 AND enabled AND (locked_until IS NULL OR locked_until <= now())\n        RETURNING password_hash",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "password_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "operators",
+            "name": "password_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "94ec874c046cbcac89061049f099c4481b1c19a6bfc01d9ec82f3adfc9056740"
+}

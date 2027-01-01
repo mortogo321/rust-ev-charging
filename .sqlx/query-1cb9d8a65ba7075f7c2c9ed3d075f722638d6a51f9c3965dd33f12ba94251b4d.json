@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH event AS (\n            INSERT INTO events (kind, station_id, session_id, operator_id, data)\n            VALUES ($1, $2, $3, $4, $5)\n            RETURNING id\n        )\n        INSERT INTO webhook_deliveries (webhook_id, event_id)\n        SELECT w.id, event.id FROM event CROSS JOIN webhooks w\n        WHERE w.enabled AND $1 = ANY (w.event_kinds)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1cb9d8a65ba7075f7c2c9ed3d075f722638d6a51f9c3965dd33f12ba94251b4d"
+}

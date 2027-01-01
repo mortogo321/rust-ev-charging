@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT FROM stations WHERE id = $1 AND epoch = $2 FOR SHARE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0cf915b30b87f4da55e48c2a5de0d2f93d78fa790720d03f0c2613e33f5d661a"
+}

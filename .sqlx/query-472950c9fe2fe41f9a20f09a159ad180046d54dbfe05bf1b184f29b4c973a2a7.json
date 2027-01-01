@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH queued AS (\n            INSERT INTO commands (station_id, requested_by, request, expires_at)\n            VALUES ($1, $2, $3, now() + make_interval(secs => $4))\n            RETURNING id, station_id\n        )\n        SELECT queued.id FROM queued CROSS JOIN LATERAL pg_notify($5, queued.station_id::text)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commands",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Float8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "472950c9fe2fe41f9a20f09a159ad180046d54dbfe05bf1b184f29b4c973a2a7"
+}

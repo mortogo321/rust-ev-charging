@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evses e SET limit_command_id = NULL, limit_retry_at = NULL,\n                granted_ma = CASE WHEN e.default_confirmed THEN $3 ELSE s.max_current_ma END\n            FROM stations s\n            WHERE s.id = e.station_id AND e.station_id = $1 AND e.evse_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "611c827b70d7cf5e2a3af1b99ef38d435032c9d8be52b6df8faca90fdee5badc"
+}

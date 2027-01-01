@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evses e SET granted_ma = s.max_current_ma, default_confirmed = false,\n            limit_command_id = NULL, limit_retry_at = NULL\n        FROM stations s WHERE s.id = e.station_id AND e.station_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "544c68611dca1e168f6c2431a05eb472a542c7bf32591e8d1d7dafb35ab461a7"
+}

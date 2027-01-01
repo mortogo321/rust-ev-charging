@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM pending_transactions WHERE station_id = $1 AND reference = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3243b2b69f9924dcef817699c800eefda295c054b7f0930b9e582b7c9fab1cb3"
+}
