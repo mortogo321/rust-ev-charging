@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+repository = "https://github.com/mortogo321/rust-ev-charging"
+publish = false
+
+[workspace.dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["alloc", "serde"] }
+chrono-tz = { version = "0.10.4", features = ["serde"] }
+rust_decimal = { version = "1.43.0", features = ["serde-with-str"] }
+serde = { version = "1.0.230", default-features = false, features = ["alloc", "derive"] }
+serde_json = { version = "1.0.158", default-features = false, features = ["alloc", "raw_value"] }
+serde_path_to_error = "0.1.20"
+thiserror = { version = "2.0.30", default-features = false }
+utoipa = { version = "6.0.0", features = ["chrono"] }
+
+jsonschema = { version = "0.68.0", default-features = false }
+proptest = "1.12.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

@@ -1,0 +1,15 @@
+name: CI placeholder
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  placeholder:
+    name: Placeholder, runs no checks
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Placeholder. This workflow does not build or test anything."
