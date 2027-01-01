@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evses SET granted_ma = GREATEST(granted_ma, $2)\n            WHERE station_id = $1 AND NOT default_confirmed",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "db55500f9fd9878c1115da81f583f34e7fa55cf51ec54d1c8315f2c3ebf882f5"
+}

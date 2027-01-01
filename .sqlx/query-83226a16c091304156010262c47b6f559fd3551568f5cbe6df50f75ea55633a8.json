@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO sites (name, time_zone, grid_limit_ma, tariff_id) VALUES ($1, $2, $3, $4)\n        RETURNING id, name, time_zone, grid_limit_ma, tariff_id, created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "time_zone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "time_zone"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "grid_limit_ma",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "grid_limit_ma"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tariff_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "tariff_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "83226a16c091304156010262c47b6f559fd3551568f5cbe6df50f75ea55633a8"
+}

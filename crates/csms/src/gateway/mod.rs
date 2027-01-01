@@ -32,7 +32,10 @@ pub use self::{
     meters::Meters,
     registry::Registry,
 };
-pub(crate) use self::{meters::write as write_meters, presence::release};
+pub(crate) use self::{
+    meters::write as write_meters,
+    presence::{end_connection, release},
+};
 use crate::App;
 
 /// An OCPP 1.6 station may send every sample of a session along with its end.
@@ -72,8 +75,8 @@ async fn connect(
     if app.shutdown.is_cancelled() {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     }
-    let station = match auth::authenticate(&app, &identity, &peer, &headers).await {
-        Ok(station) => station,
+    let admission = match auth::authenticate(&app, &identity, &peer, &headers).await {
+        Ok(admission) => admission,
         Err(refusal) => return refusal.into_response(),
     };
 
@@ -91,7 +94,7 @@ async fn connect(
         .max_frame_size(MAX_MESSAGE_BYTES)
         .on_upgrade(move |socket| async move {
             match version {
-                Some(version) => link::run(app, socket, station, identity, version).await,
+                Some(version) => link::run(app, socket, admission, identity, version).await,
                 // OCPP-J wants the handshake completed first.
                 None => link::refuse(socket, "no common OCPP version").await,
             }

@@ -15,7 +15,7 @@ use wiremock::{
     matchers::{method, path},
 };
 
-use crate::support::{Node, TIMING, eventually};
+use crate::support::{Node, TIMING, blocked, eventually};
 
 #[derive(Debug, sqlx::FromRow)]
 struct Delivery {
@@ -185,6 +185,31 @@ async fn an_event_reaches_every_webhook_that_wants_its_kind_and_no_other(db: PgP
     assert_eq!(secrets.len(), 2, "every webhook has its own secret");
     assert!(deliveries(&db, other).await.is_empty());
     assert!(requests(&server, "/other").await.is_empty());
+}
+
+#[sqlx::test(migrator = "csms::db::MIGRATOR")]
+async fn a_webhook_that_is_being_deleted_does_not_stop_an_event_from_being_recorded(db: PgPool) {
+    let url = || "https://receiver.example".to_owned();
+    let kept = webhook(&db, url(), &[Kind::StationFaulted]).await;
+    let deleted = webhook(&db, url(), &[Kind::StationFaulted]).await;
+    let mut deleting = db.begin().await.unwrap();
+    sqlx::query("DELETE FROM webhooks WHERE id = $1")
+        .bind(deleted)
+        .execute(&mut *deleting)
+        .await
+        .unwrap();
+
+    tokio::join!(record(&db, Kind::StationFaulted), async {
+        blocked(&db).await;
+        deleting.commit().await.unwrap();
+    });
+
+    let events: i64 = sqlx::query_scalar("SELECT count(*) FROM events")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(events, 1);
+    assert_eq!(deliveries(&db, kept).await.len(), 1);
 }
 
 #[sqlx::test(migrator = "csms::db::MIGRATOR")]

@@ -1,9 +1,18 @@
 //! The HTTP API, called without a socket.
 
 mod access;
+mod commands;
+mod events;
+mod live;
 mod login;
 mod operators;
+mod overview;
+mod sessions;
+mod sites;
+mod stations;
+mod tariffs;
 mod tokens;
+mod webhooks;
 
 use std::net::SocketAddr;
 

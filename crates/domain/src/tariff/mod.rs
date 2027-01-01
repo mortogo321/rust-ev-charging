@@ -20,6 +20,7 @@ const MAX_PRICE_DECIMALS: u32 = 4;
 /// A price list. For each dimension the first matching element wins.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct Tariff {
     pub currency: Currency,
     #[serde(with = "rust_decimal::serde::str")]
@@ -31,6 +32,7 @@ pub struct Tariff {
 /// Prices that apply together while the restrictions match.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct Element {
     pub components: Vec<PriceComponent>,
     #[serde(default, skip_serializing_if = "Restrictions::is_empty")]
@@ -40,6 +42,7 @@ pub struct Element {
 /// The price of one dimension.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct PriceComponent {
     pub dimension: Dimension,
     #[serde(with = "rust_decimal::serde::str")]
@@ -77,6 +80,7 @@ pub enum DayOfWeek {
 /// Conditions that all have to hold for an element to apply. Times and dates are local.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct Restrictions {
     /// Start of a daily window, `HH:MM`.
     #[serde(default, with = "hour_minute", skip_serializing_if = "Option::is_none")]

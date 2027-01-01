@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::{Error, presence::Presence};
 use crate::{
+    balancer,
     commands::{Limit, Outcome},
     events::{self, Event, Kind},
     live::Change,
@@ -154,13 +155,7 @@ pub(super) async fn boot(presence: &Presence, hardware: &Hardware<'_>) -> Result
     if updated.rows_affected() == 0 {
         return Err(Error::Fenced);
     }
-    // In the order in which the balancer locks them.
-    sqlx::query!(
-        "SELECT FROM evses WHERE station_id = $1 ORDER BY evse_id FOR UPDATE",
-        presence.station,
-    )
-    .execute(&mut *tx)
-    .await?;
+    balancer::lock_evses(&mut tx, presence.station).await?;
     sqlx::query!(
         "UPDATE evses e SET granted_ma = s.max_current_ma, default_confirmed = false,
             limit_command_id = NULL, limit_retry_at = NULL

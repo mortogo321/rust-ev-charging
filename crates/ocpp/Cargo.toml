@@ -10,7 +10,7 @@ publish.workspace = true
 
 [features]
 default = ["std"]
-# Off on microcontrollers: the firmware uses the same message types with `alloc` only.
+# Off on microcontrollers, which use the same message types with `alloc` only.
 std = ["chrono/clock", "chrono/std", "serde/std", "serde_json/std", "thiserror/std"]
 # Validates frames against the official OCPP JSON schemas. Meant for tests.
 schema = ["dep:jsonschema", "std"]

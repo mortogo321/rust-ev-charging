@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stations SET enabled = $2, requires_certificate = $3, max_current_ma = $4\n        WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7848fd33733c7c9f140236f9a451194d0886a16ca6f3577947384773e5be4bbe"
+}

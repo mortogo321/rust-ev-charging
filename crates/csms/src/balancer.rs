@@ -197,6 +197,19 @@ pub async fn balance(db: &PgPool, site: Uuid) -> sqlx::Result<bool> {
     Ok(!changes.is_empty())
 }
 
+/// Locks the EVSEs of a station in the order in which [`balance`] does.
+///
+/// Needed before more than one of them changes, or the two could wait for each other.
+pub(crate) async fn lock_evses(db: &mut PgConnection, station: Uuid) -> sqlx::Result<()> {
+    sqlx::query!(
+        "SELECT FROM evses WHERE station_id = $1 ORDER BY evse_id FOR UPDATE",
+        station,
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// Applies the answer to a limit change. Returns false if the EVSE no longer waits for it, because
 /// the session it was for has ended.
 pub(crate) async fn settle(

@@ -165,7 +165,7 @@ async fn notify_event(presence: &Presence, request: NotifyEventRequest) -> Resul
         .collect();
     if !alerts.is_empty() {
         let data = json!({ "alerts": alerts });
-        station::record(presence, Kind::StationFaulted, data).await?;
+        station::record(presence, Kind::StationAlert, data).await?;
     }
     Ok(Empty {})
 }

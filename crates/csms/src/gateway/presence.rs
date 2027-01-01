@@ -8,14 +8,14 @@ use std::sync::Arc;
 
 use ocpp::Version;
 use serde_json::json;
-use sqlx::{Postgres, Transaction};
+use sqlx::{PgConnection, Postgres, Transaction};
 use uuid::Uuid;
 
-use super::Error;
+use super::{Error, auth::Admission};
 use crate::{
     App, commands,
     events::{self, Event, Kind},
-    live::Change,
+    live::{COMMANDS_CHANNEL, Change},
 };
 
 /// The hold of one connection on its station.
@@ -27,21 +27,25 @@ pub(super) struct Presence {
 }
 
 impl Presence {
-    /// Takes the station over from whichever connection had it. `None` if the station is disabled.
+    /// Takes the station over from whichever connection had it. `None` if the station no longer
+    /// admits what let this connection in.
     pub async fn claim(
         app: Arc<App>,
-        station: Uuid,
+        admission: Admission,
         version: Version,
     ) -> sqlx::Result<Option<Self>> {
+        let Admission { station, key_hash } = admission;
         let mut tx = app.db.begin().await?;
         let Some(row) = sqlx::query!(
             "UPDATE stations SET epoch = epoch + 1, node_id = $2, ocpp_version = $3,
                 connected_at = now(), disconnected_at = NULL
             WHERE id = $1 AND enabled
+                AND ($4::bytea IS NULL OR key_hash = $4 AND NOT requires_certificate)
             RETURNING site_id, epoch",
             station,
             app.node,
             version.to_string(),
+            key_hash.as_ref().map(<[u8; 32]>::as_slice),
         )
         .fetch_optional(&mut *tx)
         .await?
@@ -103,7 +107,43 @@ pub(crate) async fn release(app: &App, station: Uuid, epoch: i64) -> sqlx::Resul
     else {
         return Ok(());
     };
-    commands::fail_sent(&mut tx, station).await?;
+    disconnected(&mut tx, station).await?;
+    tx.commit().await?;
+
+    app.live.changed(Change::Station(station));
+    app.balancer.request(site);
+    Ok(())
+}
+
+/// Takes the station away from whichever node has its connection, in the caller's transaction, and
+/// wakes that connection so that it closes. Does nothing if there is none.
+///
+/// After the commit the caller has to announce the station and have its site balanced.
+pub(crate) async fn end_connection(db: &mut PgConnection, station: Uuid) -> sqlx::Result<()> {
+    let ended = sqlx::query!(
+        "UPDATE stations SET epoch = epoch + 1, node_id = NULL, disconnected_at = now()
+        WHERE id = $1 AND node_id IS NOT NULL",
+        station,
+    )
+    .execute(&mut *db)
+    .await?;
+    if ended.rows_affected() == 0 {
+        return Ok(());
+    }
+    disconnected(db, station).await?;
+    sqlx::query!(
+        "SELECT FROM pg_notify($1, $2)",
+        COMMANDS_CHANNEL,
+        station.to_string(),
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// What follows from a station losing its connection.
+async fn disconnected(db: &mut PgConnection, station: Uuid) -> sqlx::Result<()> {
+    commands::fail_sent(db, station).await?;
     let event = Event {
         kind: Kind::StationDisconnected,
         station: Some(station),
@@ -111,10 +151,5 @@ pub(crate) async fn release(app: &App, station: Uuid, epoch: i64) -> sqlx::Resul
         operator: None,
         data: json!({}),
     };
-    events::record(&mut tx, event).await?;
-    tx.commit().await?;
-
-    app.live.changed(Change::Station(station));
-    app.balancer.request(site);
-    Ok(())
+    events::record(db, event).await
 }

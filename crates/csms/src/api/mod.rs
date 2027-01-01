@@ -1,17 +1,26 @@
-//! The HTTP API, for the console and for scripts.
+//! The HTTP API, for operators and for their programs.
 //!
 //! Everything is below `/api`, and the routes describe themselves in `/api/openapi.json`. Nothing
 //! is public unless it says so, see [`access`], and whatever fails answers with a [`Problem`].
 
 mod access;
 mod attempts;
+mod commands;
+mod events;
 mod input;
+mod live;
 mod login;
 mod operators;
+mod overview;
 mod page;
 mod password;
 mod problem;
+mod sessions;
+mod sites;
+mod stations;
+mod tariffs;
 mod tokens;
+mod webhooks;
 
 use std::{
     sync::Arc,
@@ -114,11 +123,24 @@ fn routes() -> OpenApiRouter<Api> {
         .servers(Some([Server::new(PREFIX)]))
         .components(Some(components))
         .build();
-    [login::routes(), tokens::routes(), operators::routes()]
-        .into_iter()
-        .fold(OpenApiRouter::with_openapi(base), |router, part| {
-            router.merge(part.finish())
-        })
+    [
+        login::routes(),
+        overview::routes(),
+        live::routes(),
+        sites::routes(),
+        stations::routes(),
+        commands::routes(),
+        sessions::routes(),
+        tariffs::routes(),
+        tokens::routes(),
+        events::routes(),
+        webhooks::routes(),
+        operators::routes(),
+    ]
+    .into_iter()
+    .fold(OpenApiRouter::with_openapi(base), |router, part| {
+        router.merge(part.finish())
+    })
 }
 
 /// Measures a request, and puts what is logged meanwhile into context.

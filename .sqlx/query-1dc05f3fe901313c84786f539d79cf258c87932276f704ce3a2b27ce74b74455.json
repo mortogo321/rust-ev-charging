@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT requires_certificate, max_current_ma FROM stations WHERE id = $1\n        FOR NO KEY UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "requires_certificate",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "stations",
+            "name": "requires_certificate"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "max_current_ma",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stations",
+            "name": "max_current_ma"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1dc05f3fe901313c84786f539d79cf258c87932276f704ce3a2b27ce74b74455"
+}
