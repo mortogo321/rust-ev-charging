@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stations SET epoch = epoch + 1, node_id = NULL, disconnected_at = now()\n        WHERE id = $1 AND node_id IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0e3d8d9fad7c2139c7233c113b1bb4eeff813dd29cf3361f22b34c3b3f379c3"
+}

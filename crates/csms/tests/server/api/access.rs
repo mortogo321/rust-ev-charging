@@ -14,6 +14,9 @@ use super::Client;
 use crate::support::{Node, TIMING};
 
 const ROLES: [&str; 3] = ["viewer", "operator", "admin"];
+const VIEWER: usize = 0;
+const OPERATOR: usize = 1;
+const ADMIN: usize = 2;
 
 /// Something a client can do, according to the document.
 struct Operation {
@@ -90,17 +93,45 @@ async fn a_route_is_open_to_the_roles_in_the_document(db: PgPool) {
 }
 
 #[test]
-fn only_signing_in_is_public_and_viewers_change_nothing() {
+fn only_signing_in_is_public_and_each_part_keeps_to_its_roles() {
     for operation in operations() {
-        let own_account = operation.id.starts_with("account_");
-        let expected = match operation.method {
+        // Operation ids start with the tag.
+        let (tag, _) = operation.id.split_once('_').unwrap();
+        let expected = match tag {
             _ if operation.id == "account_login" => None,
-            Method::GET => continue,
-            _ if own_account => Some(0),
-            _ => Some(operation.role.unwrap_or_default().max(1)),
+            "account" => Some(VIEWER),
+            "operators" | "webhooks" => Some(ADMIN),
+            "tokens" | "commands" if operation.method == Method::GET => Some(OPERATOR),
+            _ if operation.method == Method::GET => Some(VIEWER),
+            // Viewers change nothing, and a part may ask for more than an operator.
+            _ => Some(operation.role.unwrap_or_default().max(OPERATOR)),
         };
         assert_eq!(operation.role, expected, "{}", operation.id);
     }
+}
+
+#[test]
+fn every_parameter_in_a_path_is_declared() {
+    let document = serde_json::to_value(api::document()).unwrap();
+    let mut missing = Vec::new();
+    for (path, methods) in document["paths"].as_object().unwrap() {
+        let names = path
+            .split('/')
+            .filter_map(|segment| segment.strip_prefix('{')?.strip_suffix('}'));
+        for name in names {
+            for (method, operation) in methods.as_object().unwrap() {
+                let declared = operation["parameters"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|it| it["name"] == name && it["in"] == "path" && it["required"] == true);
+                if !declared {
+                    missing.push(format!("{method} {path}: {name}"));
+                }
+            }
+        }
+    }
+    assert_eq!(missing, Vec::<String>::new());
 }
 
 #[sqlx::test(migrator = "csms::db::MIGRATOR")]

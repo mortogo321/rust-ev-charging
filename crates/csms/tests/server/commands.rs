@@ -1,6 +1,11 @@
 //! Commands on their way to a station, and what is kept of its answer.
 
-use csms::commands::{Command, Trigger};
+use std::time::Duration;
+
+use csms::{
+    Timing,
+    commands::{Command, Trigger},
+};
 use ocpp::Version;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -54,6 +59,29 @@ async fn a_command_waits_for_its_station_and_keeps_the_answer(db: PgPool) {
     assert_eq!(by, operator);
     let finished = json!({ "command": command, "type": "read_settings", "state": "accepted" });
     assert_eq!(event, finished);
+}
+
+#[sqlx::test(migrator = "csms::db::MIGRATOR")]
+async fn a_station_that_boots_gets_its_commands_afterwards(db: PgPool) {
+    let world = World::new(db).await;
+    let id = world.station("CP-1").await;
+    let timing = Timing {
+        greeting: Duration::from_mins(1),
+        ..TIMING
+    };
+    let node = Node::start(&world.db, timing).await;
+    world.queue(id, None, &HEARTBEAT).await;
+
+    let mut station = Station::connect(&node, "CP-1", Version::V16).await;
+    eventually("the node has the station", async || {
+        !world.events("station.connected").await.is_empty()
+    })
+    .await;
+    let hardware = json!({ "chargePointVendor": "Vendor", "chargePointModel": "Model" });
+    station.call("BootNotification", hardware).await;
+    // What was sent before the answer has also arrived before it.
+    assert!(station.received().is_none());
+    assert_eq!(station.request().await.action, "TriggerMessage");
 }
 
 #[sqlx::test(migrator = "csms::db::MIGRATOR")]

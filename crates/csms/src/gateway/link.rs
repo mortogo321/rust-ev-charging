@@ -19,6 +19,7 @@ use uuid::Uuid;
 
 use super::{
     Error,
+    auth::Admission,
     presence::{self, Presence},
     registry::Signals,
     v16, v201,
@@ -39,7 +40,7 @@ enum Ending {
     Gone,
     Silent,
     /// Another connection has the station, or the station was disabled.
-    Replaced,
+    Fenced,
     /// This server stops.
     Restart,
     /// The database failed at a point where the connection cannot just go on.
@@ -51,7 +52,7 @@ impl Ending {
         match self {
             Self::Gone => None,
             Self::Silent => Some((close_code::AWAY, "no sign of life")),
-            Self::Replaced => Some((close_code::POLICY, "replaced or disabled")),
+            Self::Fenced => Some((close_code::POLICY, "replaced or disabled")),
             Self::Restart => Some((close_code::RESTART, "server restart")),
             Self::Failed => Some((close_code::ERROR, "internal error, retry later")),
         }
@@ -63,6 +64,8 @@ struct Link {
     identity: String,
     version: Version,
     socket: WebSocket,
+    /// Whether the station takes commands yet.
+    greeted: bool,
     pending: Option<Pending>,
 }
 
@@ -78,13 +81,13 @@ struct Pending {
 pub(super) async fn run(
     app: Arc<App>,
     socket: WebSocket,
-    station: Uuid,
+    admission: Admission,
     identity: String,
     version: Version,
 ) {
-    let presence = match Presence::claim(app.clone(), station, version).await {
+    let presence = match Presence::claim(app.clone(), admission, version).await {
         Ok(Some(presence)) => presence,
-        Ok(None) => return close(socket, Ending::Replaced).await,
+        Ok(None) => return close(socket, Ending::Fenced).await,
         Err(error) => {
             tracing::error!(identity, %error, "station could not be taken over");
             return close(socket, Ending::Failed).await;
@@ -92,13 +95,14 @@ pub(super) async fn run(
     };
     tracing::info!(identity, %version, "station connected");
 
-    let epoch = presence.epoch;
+    let Presence { station, epoch, .. } = presence;
     let registration = app.stations.register(station, epoch);
     let mut link = Link {
         presence,
         identity,
         version,
         socket,
+        greeted: false,
         pending: None,
     };
     let Err(ending) = link.serve(&registration.signals).await;
@@ -140,13 +144,14 @@ impl Link {
         ping.set_missed_tick_behavior(MissedTickBehavior::Delay);
         let max_silence = timing.ping * 5 / 2;
         let mut heard_at = Instant::now();
-        // For commands that were queued before the connection was registered.
-        signals.wake.notify_one();
+        // A station that has booted refuses commands until its BootNotification is answered. One that
+        // has only reconnected may have nothing to say, so the wait ends by itself.
+        let mut greeting = pin!(sleep(timing.greeting));
 
         loop {
             let deadline = self.pending.as_ref().map(|pending| pending.deadline);
             tokio::select! {
-                () = signals.close.cancelled() => return Err(Ending::Replaced),
+                () = signals.close.cancelled() => return Err(Ending::Fenced),
                 () = &mut leave => return Err(Ending::Restart),
                 received = timeout_at(heard_at + max_silence, self.socket.recv()) => {
                     let message = match received {
@@ -161,11 +166,11 @@ impl Link {
                     heard_at = Instant::now();
                     if let Message::Text(text) = message {
                         self.receive(&text, signals).await?;
+                        self.end_greeting(signals);
                     }
                 }
-                () = signals.wake.notified(), if self.pending.is_none() => {
-                    self.send_command(signals).await?;
-                }
+                () = &mut greeting, if !self.greeted => self.end_greeting(signals),
+                () = signals.wake.notified() => self.wake(signals).await?,
                 () = sleep_until(deadline.unwrap_or(heard_at)), if deadline.is_some() => {
                     self.settle(Outcome::Lost("the station did not answer"), signals).await?;
                 }
@@ -237,7 +242,7 @@ impl Link {
 
         let (answer, result) = match result {
             Ok(answer) => (answer, "ok"),
-            Err(Error::Fenced) => return Err(Ending::Replaced),
+            Err(Error::Fenced) => return Err(Ending::Fenced),
             Err(Error::Refused(error)) => {
                 let result = if error.code == ErrorCode::NotImplemented {
                     "not_implemented"
@@ -266,15 +271,29 @@ impl Link {
         Ok(answer)
     }
 
-    /// Sends the next command, if one is waiting.
-    async fn send_command(&mut self, signals: &Signals) -> Result<(), Ending> {
-        match self.take_command().await {
+    /// Lets commands through, beginning with those that were queued in the meantime.
+    fn end_greeting(&mut self, signals: &Signals) {
+        if !self.greeted {
+            self.greeted = true;
+            signals.wake.notify_one();
+        }
+    }
+
+    /// Finds out what the wake-up was about: a command, or the end of this connection.
+    async fn wake(&mut self, signals: &Signals) -> Result<(), Ending> {
+        let next = if self.greeted && self.pending.is_none() {
+            self.take_command().await
+        } else {
+            // A command has to wait, but a station that was disabled must not stay connected.
+            self.presence.begin().await.map(|_| None)
+        };
+        match next {
             Ok(Some((pending, text))) => {
                 self.pending = Some(pending);
                 self.send(Message::text(text)).await
             }
             Ok(None) => Ok(()),
-            Err(Error::Fenced) => Err(Ending::Replaced),
+            Err(Error::Fenced) => Err(Ending::Fenced),
             Err(error) => {
                 tracing::warn!(self.identity, %error, "could not look for commands");
                 // Until then the station has to wait, but nothing it reports could be stored now.
@@ -340,7 +359,7 @@ impl Link {
                 signals.wake.notify_one();
                 Ok(())
             }
-            Err(Error::Fenced) => Err(Ending::Replaced),
+            Err(Error::Fenced) => Err(Ending::Fenced),
             Err(error) => {
                 tracing::error!(self.identity, command = %pending.id, %error, "answer not stored");
                 Err(Ending::Failed)

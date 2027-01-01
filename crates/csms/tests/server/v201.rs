@@ -273,3 +273,39 @@ async fn a_refusal_says_what_is_wrong(db: PgPool) {
     station.call("Heartbeat", json!({})).await;
     assert!(world.sessions().await.is_empty());
 }
+
+#[sqlx::test(migrator = "csms::db::MIGRATOR")]
+async fn a_fault_and_the_alert_that_explains_it_are_told_apart(db: PgPool) {
+    let (world, _node, mut station) = connected(db).await;
+    let alert = json!({
+        "generatedAt": Utc::now(),
+        "seqNo": 0,
+        "eventData": [{
+            "eventId": 1,
+            "timestamp": Utc::now(),
+            "trigger": "Alerting",
+            "actualValue": "true",
+            "techCode": "E17",
+            "eventNotificationType": "HardWiredNotification",
+            "component": { "name": "GroundFaultProtection", "evse": { "id": 1 } },
+            "variable": { "name": "Problem" },
+        }],
+    });
+    station.call("NotifyEvent", alert).await;
+    let fault = json!({
+        "timestamp": Utc::now(),
+        "connectorStatus": "Faulted",
+        "evseId": 1,
+        "connectorId": 1,
+    });
+    station.call("StatusNotification", fault).await;
+
+    let faults = world.events("station.faulted").await;
+    assert_eq!(
+        faults,
+        [json!({ "evse_id": 1, "connector_id": 1, "error": null })]
+    );
+    let alerts = world.events("station.alert").await;
+    assert_eq!(alerts.len(), 1);
+    assert_eq!(alerts[0]["alerts"][0]["code"], "E17");
+}

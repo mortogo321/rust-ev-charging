@@ -52,13 +52,21 @@ pub fn is_identity(text: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || b"*_=:+|@.-".contains(&byte))
 }
 
-/// Returns the station that connects as `identity`, if it proves to be that station.
+/// A station that has proved who it is, and with what. That may change before the station is
+/// claimed, so the claim checks it again.
+pub(super) struct Admission {
+    pub station: Uuid,
+    /// `None` for a client certificate.
+    pub key_hash: Option<KeyHash>,
+}
+
+/// Admits the station that connects as `identity`, if it proves to be that station.
 pub(super) async fn authenticate(
     app: &App,
     identity: &str,
     peer: &Peer,
     headers: &HeaderMap,
-) -> Result<Uuid, Refusal> {
+) -> Result<Admission, Refusal> {
     let refuse = |reason| {
         tracing::info!(identity, address = %peer.address, reason, "station refused");
         Refusal::Unauthorized
@@ -91,11 +99,15 @@ pub(super) async fn authenticate(
     if !station.enabled {
         return Err(refuse("disabled"));
     }
+    let admit = |key_hash| Admission {
+        station: station.id,
+        key_hash,
+    };
     match &peer.certificate {
-        Some(name) if **name == *identity => Ok(station.id),
+        Some(name) if **name == *identity => Ok(admit(None)),
         Some(_) => Err(refuse("certificate of another station")),
         None if station.requires_certificate => Err(refuse("no certificate")),
-        None if key_matches => Ok(station.id),
+        None if key_matches => Ok(admit(sent)),
         None => Err(refuse("wrong key")),
     }
 }

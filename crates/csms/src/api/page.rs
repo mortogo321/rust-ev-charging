@@ -21,13 +21,20 @@ pub struct Paging {
 impl Paging {
     /// How many rows to read: one more than the page holds, which shows whether another one follows.
     pub const fn rows(&self) -> i64 {
-        self.limit.0 + 1
+        self.limit.rows()
     }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(try_from = "i64")]
-struct Limit(i64);
+pub struct Limit(i64);
+
+impl Limit {
+    /// See [`Paging::rows`].
+    pub const fn rows(self) -> i64 {
+        self.0 + 1
+    }
+}
 
 impl Default for Limit {
     fn default() -> Self {

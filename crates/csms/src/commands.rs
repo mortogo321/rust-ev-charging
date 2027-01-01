@@ -64,6 +64,7 @@ pub struct Transaction {
 
 /// A current limit, chosen by the load balancer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[schema(as = CurrentLimit)]
 pub struct Limit {
     pub evse_id: i32,
     pub limit_ma: i32,
@@ -86,6 +87,7 @@ pub enum Trigger {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type, ToSchema)]
 #[serde(rename_all = "snake_case")]
 #[sqlx(type_name = "command_state", rename_all = "snake_case")]
+#[schema(as = CommandState)]
 pub enum State {
     Queued,
     Sent,
@@ -233,6 +235,9 @@ pub(crate) async fn fail_sent(db: &mut PgConnection, station: Uuid) -> sqlx::Res
     )
     .fetch_all(&mut *db)
     .await?;
+    if !sent.is_empty() {
+        balancer::lock_evses(&mut *db, station).await?;
+    }
     for id in sent {
         let outcome = Outcome::Lost("the connection was lost");
         finish(&mut *db, id, State::Sent, &outcome).await?;

@@ -1,0 +1,63 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            (SELECT count(*) FROM sites) AS \"sites!\",\n            (SELECT count(*) FROM stations) AS \"stations!\",\n            (SELECT count(*) FROM stations WHERE node_id IS NOT NULL) AS \"stations_connected!\",\n            (SELECT count(*) FROM connectors WHERE status = 'faulted') AS \"connectors_faulted!\",\n            running.sessions AS \"sessions_running!\",\n            running.power_w AS \"power_w!\",\n            (SELECT COALESCE(sum(meter_wh - meter_start_wh), 0)::bigint FROM sessions\n                WHERE ended_at > now() - interval '24 hours') AS \"energy_wh!\"\n        FROM (\n            SELECT count(*) AS sessions, COALESCE(sum(power_w), 0)::bigint AS power_w\n            FROM sessions WHERE ended_at IS NULL\n        ) running",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sites!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "stations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "stations_connected!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "connectors_faulted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "sessions_running!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "power_w!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "energy_wh!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "7db5b81a119b880cc8960f654cee93a86d67e8be717b3e2ad164012c344fdf35"
+}

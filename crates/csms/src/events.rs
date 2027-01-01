@@ -7,6 +7,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, utoipa::ToSchema)]
+#[schema(as = EventKind)]
 pub enum Kind {
     #[serde(rename = "station.connected")]
     StationConnected,
@@ -16,6 +17,9 @@ pub enum Kind {
     StationBooted,
     #[serde(rename = "station.faulted")]
     StationFaulted,
+    /// A monitored value crossed a threshold. Unlike a fault, it need not stop anybody from charging.
+    #[serde(rename = "station.alert")]
+    StationAlert,
     #[serde(rename = "station.security")]
     StationSecurity,
     #[serde(rename = "session.started")]
@@ -39,6 +43,7 @@ impl Kind {
             Self::StationDisconnected => "station.disconnected",
             Self::StationBooted => "station.booted",
             Self::StationFaulted => "station.faulted",
+            Self::StationAlert => "station.alert",
             Self::StationSecurity => "station.security",
             Self::SessionStarted => "session.started",
             Self::SessionEnded => "session.ended",
@@ -59,19 +64,25 @@ pub struct Event {
 }
 
 /// An event as it is kept, and as the API and webhooks show it.
-#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, sqlx::FromRow, utoipa::ToSchema)]
+#[schema(as = Event)]
 pub struct Stored {
     pub id: i64,
+    #[schema(value_type = Kind)]
     pub kind: String,
     pub at: DateTime<Utc>,
+    #[schema(required = true)]
     pub station_id: Option<Uuid>,
+    #[schema(required = true)]
     pub session_id: Option<Uuid>,
+    #[schema(required = true)]
     pub operator_id: Option<Uuid>,
     pub data: Value,
 }
 
 /// Records an event and queues it for every webhook that wants it, in the caller's transaction.
 pub async fn record(db: &mut PgConnection, event: Event) -> sqlx::Result<()> {
+    // The lock waits for a webhook that is being deleted, and then leaves it out.
     sqlx::query!(
         "WITH event AS (
             INSERT INTO events (kind, station_id, session_id, operator_id, data)
@@ -80,7 +91,8 @@ pub async fn record(db: &mut PgConnection, event: Event) -> sqlx::Result<()> {
         )
         INSERT INTO webhook_deliveries (webhook_id, event_id)
         SELECT w.id, event.id FROM event CROSS JOIN webhooks w
-        WHERE w.enabled AND $1 = ANY (w.event_kinds)",
+        WHERE w.enabled AND $1 = ANY (w.event_kinds)
+        FOR KEY SHARE OF w",
         event.kind.as_str(),
         event.station,
         event.session,
@@ -103,6 +115,7 @@ mod tests {
             Kind::StationDisconnected,
             Kind::StationBooted,
             Kind::StationFaulted,
+            Kind::StationAlert,
             Kind::StationSecurity,
             Kind::SessionStarted,
             Kind::SessionEnded,

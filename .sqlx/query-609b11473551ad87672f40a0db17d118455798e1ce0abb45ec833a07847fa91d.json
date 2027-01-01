@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(sum(GREATEST(e.reported, 1)), 0)::bigint AS \"evses!\"\n        FROM stations s\n        CROSS JOIN LATERAL (SELECT count(*) AS reported FROM evses WHERE station_id = s.id) e\n        WHERE s.site_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "evses!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "609b11473551ad87672f40a0db17d118455798e1ce0abb45ec833a07847fa91d"
+}

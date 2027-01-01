@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT se.meter_start_wh,\n            LEAST(se.started_at, min(m.sampled_at)) AS \"from!\",\n            GREATEST(se.started_at, se.ended_at, max(m.sampled_at)) AS \"to!\"\n        FROM sessions se LEFT JOIN meter_values m ON m.session_id = se.id\n        WHERE se.id = $1\n        GROUP BY se.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "meter_start_wh",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "meter_start_wh"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "from!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "to!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "18ff4b990cb458c4f7abf84c2a48f44d4b12271e5465eff8f0c16e2547aca24a"
+}

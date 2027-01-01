@@ -8,6 +8,7 @@ use csms::{
     App, Timing,
     commands::{self, Command},
     gateway::{self, Key, Listener, Peer},
+    live::{Change, Hint, Update},
     webhooks::{Targets, Webhooks},
 };
 use domain::tariff::Bill;
@@ -20,6 +21,7 @@ use serde_json::{Value, json};
 use sqlx::{PgPool, types::Json};
 use tokio::{
     net::{TcpListener, TcpStream},
+    sync::broadcast::Receiver,
     task::JoinHandle,
     time::{Instant, sleep, timeout},
 };
@@ -43,6 +45,7 @@ const WEBHOOK_KEY: [u8; 32] = [7; 32];
 pub const TIMING: Timing = Timing {
     heartbeat: Duration::from_mins(5),
     ping: Duration::from_secs(30),
+    greeting: Duration::from_millis(50),
     answer: Duration::from_secs(10),
     node: Duration::from_millis(50),
     drain: Duration::from_millis(50),
@@ -55,6 +58,54 @@ pub async fn eventually(what: &str, mut holds: impl AsyncFnMut() -> bool) {
         assert!(Instant::now() < deadline, "waited in vain for {what}");
         sleep(Duration::from_millis(10)).await;
     }
+}
+
+/// The hints of a node, from a moment on at which none gets lost any more.
+pub async fn listening(node: &Node) -> Receiver<Update> {
+    let mut updates = node.app.live.subscribe();
+    eventually("the node to listen", async || {
+        node.app.live.changed(Change::Session(Uuid::nil()));
+        matches!(updates.try_recv(), Ok(Update::Hint(_)))
+    })
+    .await;
+    updates
+}
+
+pub async fn hinted(updates: &mut Receiver<Update>, wanted: impl Fn(&Hint) -> bool) {
+    eventually("the change to be announced", async || {
+        std::iter::from_fn(|| updates.try_recv().ok())
+            .any(|update| matches!(update, Update::Hint(hint) if wanted(&hint)))
+    })
+    .await;
+}
+
+/// Waits until a transaction of the server waits for a lock that the test holds.
+pub async fn blocked(db: &PgPool) {
+    eventually("the server to wait for the lock", async || {
+        sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'
+            )",
+        )
+        .fetch_one(db)
+        .await
+        .unwrap()
+    })
+    .await;
+}
+
+/// Makes a station count as connected to the node, without a socket that would take its commands.
+/// The time lies ahead, or the node would soon find that it does not hold the station and release it.
+pub async fn online(db: &PgPool, station: Uuid) {
+    sqlx::query(
+        "UPDATE stations SET node_id = (SELECT id FROM nodes), connected_at = now() + interval '1 hour'
+        WHERE id = $1",
+    )
+    .bind(station)
+    .execute(db)
+    .await
+    .unwrap();
 }
 
 /// A past moment in whole seconds, which survive every format on the way.

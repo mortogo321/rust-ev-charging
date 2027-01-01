@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/csms", "crates/domain", "crates/evse", "crates/ocpp", "crates/simulator"]
+members = ["crates/csms", "crates/domain", "crates/evse", "crates/ocpp"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,9 +12,7 @@ publish = false
 
 [workspace.dependencies]
 domain = { path = "crates/domain" }
-evse = { path = "crates/evse" }
 ocpp = { path = "crates/ocpp", default-features = false }
-simulator = { path = "crates/simulator" }
 
 anyhow = "1.0.106"
 argon2 = "0.6.0"
@@ -48,7 +46,7 @@ tokio-rustls = { version = "0.26.6", default-features = false }
 tokio-tungstenite = "0.30.0"
 tokio-util = { version = "0.7.20", features = ["rt"] }
 tower = "0.5.3"
-tower-http = { version = "0.7.1", features = ["catch-panic", "compression-gzip", "csrf", "fs", "limit", "request-id", "set-header", "timeout", "trace"] }
+tower-http = { version = "0.7.1", features = ["catch-panic", "compression-gzip", "csrf", "set-header", "timeout"] }
 tracing = "0.1.45"
 tracing-opentelemetry = "0.34.0"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }

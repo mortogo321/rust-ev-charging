@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE stations SET epoch = epoch + 1, node_id = $2, ocpp_version = $3,\n                connected_at = now(), disconnected_at = NULL\n            WHERE id = $1 AND enabled\n            RETURNING site_id, epoch",
+  "query": "UPDATE stations SET epoch = epoch + 1, node_id = $2, ocpp_version = $3,\n                connected_at = now(), disconnected_at = NULL\n            WHERE id = $1 AND enabled\n                AND ($4::bytea IS NULL OR key_hash = $4 AND NOT requires_certificate)\n            RETURNING site_id, epoch",
   "describe": {
     "columns": [
       {
@@ -30,7 +30,8 @@
       "Left": [
         "Uuid",
         "Uuid",
-        "Text"
+        "Text",
+        "Bytea"
       ]
     },
     "nullable": [
@@ -38,5 +39,5 @@
       false
     ]
   },
-  "hash": "ef697cc4a047ca8a7ec8a62e75503ceecb23681ded6d6ff3dc2b41fd6a1d0810"
+  "hash": "1031b844ec4d729ac97bc588f4586a41fe30d810026aeff688aaff81176fc1f9"
 }

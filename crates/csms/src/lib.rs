@@ -39,6 +39,8 @@ pub struct Timing {
     /// How often stations are pinged. One that stays silent for two and a half times as long is
     /// gone.
     pub ping: Duration,
+    /// How long commands wait for a station that has connected, but not said anything yet.
+    pub greeting: Duration,
     /// How long a station may take to answer a command.
     pub answer: Duration,
     /// How often a node reports that it is alive.
@@ -52,6 +54,7 @@ impl Default for Timing {
         Self {
             heartbeat: Duration::from_mins(5),
             ping: Duration::from_secs(30),
+            greeting: Duration::from_secs(5),
             answer: Duration::from_secs(30),
             node: Duration::from_secs(5),
             drain: Duration::from_secs(5),

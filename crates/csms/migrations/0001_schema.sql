@@ -226,6 +226,7 @@ CREATE TABLE events (
 
 CREATE INDEX events_station ON events (station_id, id DESC) WHERE station_id IS NOT NULL;
 CREATE INDEX events_at ON events (at);
+CREATE INDEX events_kind ON events (kind, id DESC);
 
 CREATE TABLE webhooks (
     id uuid PRIMARY KEY DEFAULT uuidv7(),

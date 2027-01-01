@@ -1,8 +1,8 @@
 //! OCPP-J, the JSON-over-WebSocket protocol between charging stations and their management system.
 //!
 //! This crate is pure data: RPC framing ([`Frame`]), the typed message subset the platform speaks
-//! ([`v16`], [`v201`]) and version negotiation ([`Version`]). It does no I/O, so the server and the
-//! station simulator share it and cannot drift apart.
+//! ([`v16`], [`v201`]) and version negotiation ([`Version`]). It does no I/O, so servers and
+//! stations can share it and cannot drift apart.
 //!
 //! # Differences from the official schemas
 //!
