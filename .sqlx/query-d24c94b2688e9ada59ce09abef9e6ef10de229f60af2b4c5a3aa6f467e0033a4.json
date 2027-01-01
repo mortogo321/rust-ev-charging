@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM events WHERE id IN (\n                SELECT id FROM events WHERE at < now() - interval '90 days'\n                ORDER BY at LIMIT $1 FOR UPDATE SKIP LOCKED\n            )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d24c94b2688e9ada59ce09abef9e6ef10de229f60af2b4c5a3aa6f467e0033a4"
+}

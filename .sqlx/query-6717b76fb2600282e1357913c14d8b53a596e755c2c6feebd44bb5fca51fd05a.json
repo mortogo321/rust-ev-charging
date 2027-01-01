@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE evses SET limit_command_id = NULL, granted_ma = $4,\n            default_confirmed = default_confirmed OR $5,\n            limit_retry_at = now() + make_interval(secs => $6)\n        WHERE station_id = $1 AND evse_id = $2 AND limit_command_id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Uuid",
+        "Int4",
+        "Bool",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6717b76fb2600282e1357913c14d8b53a596e755c2c6feebd44bb5fca51fd05a"
+}

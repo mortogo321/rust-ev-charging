@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stations SET epoch = epoch + 1, node_id = NULL, disconnected_at = now()\n        WHERE id = $1 AND epoch = $2\n        RETURNING site_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "site_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stations",
+            "name": "site_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "13dd3cc0ad13ac991eaf906dff6db5035845e59ee6edfa9104d5bc73f8fe0a11"
+}

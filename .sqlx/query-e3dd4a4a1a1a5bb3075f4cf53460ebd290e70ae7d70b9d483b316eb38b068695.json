@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE sessions SET ended_at = $2, stop_reason = $3, power_w = NULL WHERE id = $1\n        RETURNING meter_wh",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "meter_wh",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "meter_wh"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "e3dd4a4a1a1a5bb3075f4cf53460ebd290e70ae7d70b9d483b316eb38b068695"
+}

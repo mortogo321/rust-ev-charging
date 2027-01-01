@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT FROM evses WHERE station_id = $1 ORDER BY evse_id FOR UPDATE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "43fe1d1b7091dea4f3421f84dbb6a836ebd1757154a8451bdb1deb3df59c8160"
+}

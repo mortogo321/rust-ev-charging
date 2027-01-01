@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/csms", "crates/domain", "crates/evse", "crates/ocpp", "crates/simulator"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,17 +11,57 @@ repository = "https://github.com/mortogo321/rust-ev-charging"
 publish = false
 
 [workspace.dependencies]
+domain = { path = "crates/domain" }
+evse = { path = "crates/evse" }
+ocpp = { path = "crates/ocpp", default-features = false }
+simulator = { path = "crates/simulator" }
+
+anyhow = "1.0.106"
+argon2 = "0.6.0"
+axum = { version = "0.8.9", features = ["macros", "ws"] }
+base64 = "0.23.1"
 chrono = { version = "0.4.46", default-features = false, features = ["alloc", "serde"] }
 chrono-tz = { version = "0.10.4", features = ["serde"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+futures = "0.3.34"
+governor = "0.10.4"
+hex = "0.4.3"
+hmac = "0.13.0"
+metrics = "0.25.1"
+metrics-exporter-prometheus = { version = "0.19.0", default-features = false }
+opentelemetry = "0.33.1"
+opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["grpc-tonic", "trace"] }
+opentelemetry_sdk = { version = "0.33.1", features = ["rt-tokio"] }
+rand = "0.10.5"
+reqwest = { version = "0.13.6", default-features = false, features = ["json", "rustls"] }
 rust_decimal = { version = "1.43.0", features = ["serde-with-str"] }
+rustls = "0.23.49"
 serde = { version = "1.0.230", default-features = false, features = ["alloc", "derive"] }
 serde_json = { version = "1.0.158", default-features = false, features = ["alloc", "raw_value"] }
 serde_path_to_error = "0.1.20"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["chrono", "json", "macros", "migrate", "postgres", "runtime-tokio", "rust_decimal", "tls-rustls-aws-lc-rs-native-roots", "uuid"] }
+subtle = "2.6.1"
 thiserror = { version = "2.0.30", default-features = false }
-utoipa = { version = "6.0.0", features = ["chrono"] }
+tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = { version = "0.26.6", default-features = false }
+tokio-tungstenite = "0.30.0"
+tokio-util = { version = "0.7.20", features = ["rt"] }
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["catch-panic", "compression-gzip", "csrf", "fs", "limit", "request-id", "set-header", "timeout", "trace"] }
+tracing = "0.1.45"
+tracing-opentelemetry = "0.34.0"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
+utoipa = { version = "6.0.0", features = ["axum_extras", "chrono", "decimal", "uuid"] }
+utoipa-axum = "0.3.0"
+utoipa-swagger-ui = { version = "10.0.2", features = ["axum", "vendored"] }
+uuid = { version = "1.30.1", features = ["serde", "v4", "v7"] }
+x509-parser = "0.18.1"
 
 jsonschema = { version = "0.68.0", default-features = false }
 proptest = "1.12.0"
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+wiremock = "0.6.5"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -37,3 +77,15 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Without optimisation, hashing a password takes a second.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"

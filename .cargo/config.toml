@@ -1,0 +1,3 @@
+[env]
+# The databases of `#[sqlx::test]` share 20 connections, and each test takes up to 5 of them.
+RUST_TEST_THREADS = "4"

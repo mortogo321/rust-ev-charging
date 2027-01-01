@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT se.started_at, se.ended_at, se.meter_start_wh, sites.time_zone,\n            t.definition AS \"tariff: Json<Tariff>\"\n        FROM sessions se\n        JOIN stations s ON s.id = se.station_id\n        JOIN sites ON sites.id = s.site_id\n        JOIN tariffs t ON t.id = se.tariff_id\n        WHERE se.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ended_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "ended_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "meter_start_wh",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "meter_start_wh"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "time_zone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "time_zone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tariff: Json<Tariff>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tariffs",
+            "name": "definition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "fe52b5a70acbd508924eabf1a027eaf2dc0152211dbc8f49bc905400276bdbe3"
+}

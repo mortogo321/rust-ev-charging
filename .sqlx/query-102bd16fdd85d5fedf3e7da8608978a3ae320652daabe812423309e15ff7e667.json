@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM nodes n WHERE id = $1 AND NOT EXISTS (\n            SELECT FROM stations WHERE node_id = n.id\n        )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "102bd16fdd85d5fedf3e7da8608978a3ae320652daabe812423309e15ff7e667"
+}

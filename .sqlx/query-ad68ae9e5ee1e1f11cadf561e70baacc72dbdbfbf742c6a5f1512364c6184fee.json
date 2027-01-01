@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.station_id, s.site_id, c.state AS \"state: State\"\n        FROM commands c JOIN stations s ON s.id = c.station_id\n        WHERE c.state = 'queued' AND c.expires_at <= now()\n            OR c.state = 'sent' AND c.sent_at <= now() - make_interval(secs => $2)\n        ORDER BY c.id LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commands",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "station_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commands",
+            "name": "station_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "site_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stations",
+            "name": "site_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state: State",
+        "type_info": {
+          "Custom": {
+            "name": "command_state",
+            "kind": {
+              "Enum": [
+                "queued",
+                "sent",
+                "accepted",
+                "rejected",
+                "failed"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "commands",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ad68ae9e5ee1e1f11cadf561e70baacc72dbdbfbf742c6a5f1512364c6184fee"
+}

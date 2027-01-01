@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stations SET vendor = $3, model = $4, serial_number = $5, firmware_version = $6,\n            booted_at = now()\n        WHERE id = $1 AND epoch = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "86a996ed0c438055e16de4807f993f989a124670f36c52092eece430fd5a6e4b"
+}

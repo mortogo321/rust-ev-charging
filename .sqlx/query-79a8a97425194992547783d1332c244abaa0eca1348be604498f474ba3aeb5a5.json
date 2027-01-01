@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO session_idle (session_id, from_at)\n            SELECT id, GREATEST(started_at, $2) FROM sessions\n            WHERE id = $1 AND ended_at IS NULL AND NOT EXISTS (\n                SELECT FROM session_idle WHERE session_id = $1 AND to_at IS NULL\n            )\n            ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "79a8a97425194992547783d1332c244abaa0eca1348be604498f474ba3aeb5a5"
+}
