@@ -1,0 +1,11 @@
+# An allow list, so that a new file with secrets cannot end up in the build context by accident.
+*
+!.sqlx
+!Cargo.lock
+!Cargo.toml
+!crates
+# Fetched for tests only, and not ours to redistribute.
+crates/ocpp/schemas
+**/.env*
+**/.claude
+**/.DS_Store
